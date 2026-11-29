@@ -23,6 +23,28 @@ describe('chat protocol', () => {
   }
   for (const value of ['event: final\ndata: {}\n\n', 'event: claim\ndata: {"text":"x"}\n\n', 'event: done\ndata: {}\n\n', 'event: final\ndata: nope\n\n', 'x'.repeat(66000)]) it('rejects malformed, oversized or truncated streams', async () => { await expect(readChatStream(stream(value, 512), () => {})).rejects.toThrow() })
   it('rejects a stream error after partial claims', async () => { await expect(readChatStream(stream('event: claim\ndata: {"text":"partial"}\n\nevent: error\ndata: {"error":"capacity"}\n\n'), () => {})).rejects.toThrow('capacity') })
+  for (const cancellation of ['pending','rejected']) it(`surfaces a terminal SSE error even when cancellation is ${cancellation}`, async () => {
+    let cancelled=false,timer
+    const body=new ReadableStream({
+      start(controller){controller.enqueue(new TextEncoder().encode('event: delta\ndata: {"text":"Partial"}\n\nevent: error\ndata: {"error":"capacity"}\n\n'))},
+      cancel(){cancelled=true;return cancellation==='pending'?new Promise(()=>{}):Promise.reject(new Error('cleanup failed'))},
+    })
+    try {
+      await assert.rejects(Promise.race([readChatStream(body),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('terminal error was hidden by cleanup')),250)})]),/capacity/)
+      assert.equal(cancelled,true)
+      assert.equal(body.locked,false)
+    } finally {clearTimeout(timer)}
+  })
+  for (const cancellation of ['pending','rejected']) it(`returns a completed result when upstream cancellation is ${cancellation}`, async () => {
+    let cancelled=false,timer
+    const body=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode(final))},cancel(){cancelled=true;return cancellation==='pending'?new Promise(()=>{}):Promise.reject(new Error('cleanup failed'))}})
+    try {
+      const result=await Promise.race([readChatStream(body),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('final result was hidden by cleanup')),250)})])
+      assert.equal(result.answer,'café')
+      assert.equal(cancelled,true)
+      assert.equal(body.locked,false)
+    } finally {clearTimeout(timer)}
+  })
   it('restricts sources to public portfolio and published profile origins', () => { for (const url of ['javascript:alert(1)', 'data:text/html,x', '//tomvsaji.com', 'https://evil.test', 'https://tomvsaji.com@evil.test', 'https://tomvsaji.com:8443']) expect(safeSourceUrl(url)).toBeNull(); expect(safeSourceUrl('https://tomvsaji.com/about')).toBe('https://tomvsaji.com/about') })
   it('validates an HTTPS origin without path, credentials, query or fragment', () => { expect(apiBase()).toBe('https://chat.srv1619516.hstgr.cloud'); for (const url of ['http://example.com', 'https://a.test/api', 'https://u:p@a.test', 'https://a.test?x', '//a.test']) expect(() => apiBase(url)).toThrow() })
   it('sends only the last eight bounded successful messages', () => { const messages = Array.from({length: 12}, (_, i) => ({role: i % 2 ? 'assistant' : 'user', content: `${i}` + 'x'.repeat(900), sources: []})); const history = boundedHistory(messages); expect(history).toHaveLength(8); expect(history[0].content.startsWith('4')).toBe(true); expect(history.every(m => m.content.length === 800 && !m.sources)).toBe(true) })

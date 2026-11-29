@@ -68,3 +68,13 @@ status, cached prompt tokens and a weighted reuse percentage. A reused prompt is
 not a cached answer. Missing cache telemetry remains unavailable. The client also
 accepts a validated empty `reset` SSE event to clear provisional answer text during
 a tool round or citation repair; stream limits remain cumulative across resets.
+
+## Terminal stream cleanup
+
+Terminal results and errors no longer wait for upstream stream cancellation to
+settle. Cleanup starts cancellation, handles its rejection and releases the reader
+lock immediately, so a pending proxy cancellation cannot keep the chat disabled.
+All 72 frontend tests and the production build pass, including success/error
+regressions for both pending and rejected cancellation. This fixes a reproduced
+client cleanup hang; it does not establish or fix the earlier intermittent backend
+failure's cause.
