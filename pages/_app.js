@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PostHogErrorBoundary } from 'posthog-js/react'
 import '@/styles/globals.css'
 import ChatWidget from '../components/chat-widget'
 
@@ -21,8 +22,11 @@ export default function App({ Component, pageProps }) {
     setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'))
   }
 
-  return <>
-    <Component {...pageProps} theme={theme} toggleTheme={toggleTheme} />
-    <ChatWidget />
-  </>
+  // Next.js catches render errors itself, so exception autocapture never sees them.
+  return (
+    <PostHogErrorBoundary fallback={<p>Something went wrong. <a href="/">Return to the home page</a></p>}>
+      <Component {...pageProps} theme={theme} toggleTheme={toggleTheme} />
+      <ChatWidget />
+    </PostHogErrorBoundary>
+  )
 }

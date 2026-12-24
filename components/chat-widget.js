@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { trackChat } from '../lib/chat-analytics.mjs'
 import Script from 'next/script'
 import { createChatSession } from '../lib/chat-session.mjs'
 import { AssistantMarkdown, AssistantResponse } from '../lib/chat-response.mjs'
@@ -89,6 +90,10 @@ export default function ChatWidget() {
   useEffect(() => { if (!retryUntil) return; const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer) }, [retryUntil])
   useEffect(() => { const el = transcript.current; if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight }, [messages, pending, claims])
   function close() { focusLifecycle.current?.reset(); setOpen(false); launcher.current?.focus() }
+  function openChat() {
+    setOpen(true)
+    trackChat('chat_opened')
+  }
   async function clear() {
     if (locked.current) return
     focusLifecycle.current?.begin(document.activeElement); setFocusRequest(previous => previous + 1)
@@ -112,6 +117,7 @@ export default function ChatWidget() {
     locked.current = true
     const current = ++generation.current
     const freshToken = token
+    trackChat('chat_submitted')
     setToken(null); resetVerification.current?.()
     setPending(text); setQuestion(''); setClaims(''); setNotice(''); setStatus('Finding an answer…'); setAnnouncement('Answer in progress.')
     try {
@@ -124,9 +130,11 @@ export default function ChatWidget() {
       })
       if (!alive.current || current !== generation.current) return
       setMessages(previous => [...previous, {id:`${current}-user`, role:'user', content:text}, {id:`${current}-assistant`, role:'assistant', content:result.answer, sources:result.sources, metrics:result.metrics, clientElapsedMs:result.clientElapsedMs}].slice(-24))
+      trackChat('chat_answered', result.clientElapsedMs)
       setAnnouncement('Answer ready. Review the conversation and sources.')
     } catch (error) {
       if (!alive.current || current !== generation.current) return
+      trackChat(error.name === 'AbortError' ? 'chat_cancelled' : 'chat_failed')
       setQuestion(text)
       const message = error.name === 'AbortError' ? 'Answer cancelled. Your question is ready to edit or send again.' : error.message
       setNotice(message); setAnnouncement(message)
@@ -160,6 +168,6 @@ export default function ChatWidget() {
         <p className={styles.privacy}>Questions go to Tom’s chat service. Avoid sharing sensitive information.</p>
       </form>
     </section>}
-    <button type="button" ref={launcher} className={styles.launcher} aria-expanded={open} aria-controls="tom-chat" onClick={() => open ? close() : setOpen(true)}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>Ask about Tom<span className={styles.launcherDot} aria-hidden="true" /></button>
+    <button type="button" ref={launcher} className={styles.launcher} aria-expanded={open} aria-controls="tom-chat" onClick={() => open ? close() : openChat()}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>Ask about Tom<span className={styles.launcherDot} aria-hidden="true" /></button>
   </div>
 }

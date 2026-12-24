@@ -78,3 +78,17 @@ All 72 frontend tests and the production build pass, including success/error
 regressions for both pending and rejected cancellation. This fixes a reproduced
 client cleanup hang; it does not establish or fix the earlier intermittent backend
 failure's cause.
+
+## PostHog verification
+
+The portfolio and widget share the PostHog client. In Netlify Builds, use
+`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and the matching `NEXT_PUBLIC_POSTHOG_HOST`
+for both deploy contexts. The project token can be the same if preview and
+production events should land in the same project. Use the page hostname to
+filter results by deploy context.
+
+On the preview, confirm `/ingest` requests succeed. Open the chatbot and send a
+public test question. In PostHog Activity, verify `chat_opened`,
+`chat_submitted` and `chat_answered`, with elapsed milliseconds on the answer.
+Stop or an error reports `chat_cancelled` or `chat_failed`. Chat events never
+include the prompt, response, session cookie, or raw error text.
