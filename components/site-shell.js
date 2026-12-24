@@ -1,8 +1,15 @@
 import Link from 'next/link'
+import posthog from 'posthog-js'
 import styles from '@/styles/SiteShell.module.css'
 
 export default function SiteShell({ children, theme = 'dark', toggleTheme, currentPath = '/' }) {
   const isActive = (path) => currentPath === path
+
+  const handleThemeToggle = () => {
+    posthog.capture('theme_toggled', { theme: theme === 'dark' ? 'light' : 'dark' })
+    posthog.logger.info('theme changed', { theme: theme === 'dark' ? 'light' : 'dark' })
+    toggleTheme()
+  }
 
   return (
     <div className={styles.shell}>
@@ -20,7 +27,7 @@ export default function SiteShell({ children, theme = 'dark', toggleTheme, curre
           <Link href="/about" className={isActive('/about') ? styles.active : ''}>
             About
           </Link>
-          <button type="button" onClick={toggleTheme} className={styles.themeToggle}>
+          <button type="button" onClick={handleThemeToggle} className={styles.themeToggle}>
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </button>
         </nav>

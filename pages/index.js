@@ -1,5 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
+import posthog from 'posthog-js'
 import styles from '@/styles/Home.module.css'
 import { getAllBlogPosts } from '@/lib/blog'
 import { profile, sideProjects } from '@/lib/site-data'
@@ -49,6 +50,7 @@ export default function Home({ posts, theme, toggleTheme }) {
                 className={styles.socialLinks}
                 iconClassName={styles.socialLinkIcon}
                 label="Primary social links"
+                location="home_hero"
               />
             </div>
             <div className={styles.heroAside}>
@@ -56,7 +58,7 @@ export default function Home({ posts, theme, toggleTheme }) {
               <ul className={styles.postList}>
                 {posts.map((post) => (
                   <li key={post.slug}>
-                    <Link href={`/blogs/${post.slug}`}>{post.title}</Link>
+                    <Link href={`/blogs/${post.slug}`} onClick={() => posthog.capture('blog_post_selected', { post_slug: post.slug, location: 'home_latest_list' })}>{post.title}</Link>
                     <span>{post.publishedAt}</span>
                   </li>
                 ))}
@@ -77,7 +79,7 @@ export default function Home({ posts, theme, toggleTheme }) {
                 <p className={styles.postLabel}>{latestPost.publishedAt}</p>
                 <h4>{latestPost.title}</h4>
                 <p>{latestPost.description}</p>
-                <Link href={`/blogs/${latestPost.slug}`}>Read the full post</Link>
+                <Link href={`/blogs/${latestPost.slug}`} onClick={() => posthog.capture('blog_post_selected', { post_slug: latestPost.slug, location: 'home_featured' })}>Read the full post</Link>
               </article>
             </section>
           ) : null}
@@ -96,7 +98,7 @@ export default function Home({ posts, theme, toggleTheme }) {
                     <p className={styles.postLabel}>{post.publishedAt}</p>
                     <h4>{post.title}</h4>
                     <p>{post.description}</p>
-                    <Link href={`/blogs/${post.slug}`}>Read post</Link>
+                    <Link href={`/blogs/${post.slug}`} onClick={() => posthog.capture('blog_post_selected', { post_slug: post.slug, location: 'home_more_posts' })}>Read post</Link>
                   </article>
                 ))}
               </div>
@@ -114,7 +116,7 @@ export default function Home({ posts, theme, toggleTheme }) {
               {sideProjects.map((project) => (
                 <article key={project.title} className={styles.card}>
                   <h4>{project.title}</h4>
-                  <a href={project.href} target="_blank" rel="noreferrer">{project.label}</a>
+                  <a href={project.href} target="_blank" rel="noreferrer" onClick={() => posthog.capture('project_link_clicked', { project_title: project.title })}>{project.label}</a>
                   <ul>
                     {project.items.map((item) => (
                       <li key={item}>{item}</li>

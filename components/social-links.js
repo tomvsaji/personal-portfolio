@@ -1,3 +1,5 @@
+import posthog from 'posthog-js'
+
 const GitHubIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -41,7 +43,7 @@ const iconMap = {
   email: EmailIcon,
 }
 
-export default function SocialLinks({ links, className = '', iconClassName = '', label = 'External links' }) {
+export default function SocialLinks({ links, className = '', iconClassName = '', label = 'External links', location }) {
   return (
     <div className={className} aria-label={label}>
       {links.map(({ href, name, title }) => {
@@ -60,6 +62,7 @@ export default function SocialLinks({ links, className = '', iconClassName = '',
             aria-label={title}
             title={title}
             className={iconClassName}
+            onClick={() => posthog.capture('profile_link_clicked', { platform: name, location })}
           >
             <Icon />
           </a>

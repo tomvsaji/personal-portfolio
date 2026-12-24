@@ -1,5 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
+import posthog from 'posthog-js'
 import styles from '@/styles/Home.module.css'
 import { getAllBlogPosts } from '@/lib/blog'
 import SiteShell from '@/components/site-shell'
@@ -39,7 +40,7 @@ export default function BlogIndexPage({ posts, theme, toggleTheme }) {
                   <p className={styles.postLabel}>{post.publishedAt}</p>
                   <h2>{post.title}</h2>
                   <p>{post.description}</p>
-                  <Link href={`/blogs/${post.slug}`}>Read post</Link>
+                  <Link href={`/blogs/${post.slug}`} onClick={() => posthog.capture('blog_post_selected', { post_slug: post.slug, location: 'blog_index' })}>Read post</Link>
                 </article>
               ))}
             </div>
