@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/router'
+import { trackPage } from '../lib/analytics.mjs'
 import '@/styles/globals.css'
 import ChatWidget from '../components/chat-widget'
 
 export default function App({ Component, pageProps }) {
+  const router = useRouter()
+  useEffect(() => {
+    if (router.isReady) trackPage(router.asPath.split(/[?#]/)[0])
+  }, [router.isReady, router.asPath])
+
   const [theme, setTheme] = useState('dark')
 
   useEffect(() => {

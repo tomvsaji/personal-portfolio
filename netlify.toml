@@ -14,3 +14,7 @@
 [[edge_functions]]
   function = "chat-proxy"
   path = "/api/conversation/reset"
+
+[[edge_functions]]
+  function = "analytics"
+  path = "/api/analytics"
