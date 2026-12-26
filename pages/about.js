@@ -1,4 +1,5 @@
 import Head from 'next/head'
+import posthog from 'posthog-js'
 import styles from '@/styles/Home.module.css'
 import SiteShell from '@/components/site-shell'
 import { aboutContent, expertiseGroups, featuredProjects, profile, sideProjects } from '@/lib/site-data'
@@ -41,6 +42,7 @@ export default function AboutPage({ theme, toggleTheme }) {
                 className={styles.socialLinks}
                 iconClassName={styles.socialLinkIcon}
                 label="Primary social links"
+                location="about_hero"
               />
             </div>
           </section>
@@ -113,15 +115,16 @@ export default function AboutPage({ theme, toggleTheme }) {
                 <p className={styles.sectionKicker}>Contact</p>
                 <h4>Reach out</h4>
                 <div className={styles.contactList}>
-                  <p>Email: <a href={`mailto:${profile.email}`}>{profile.email}</a></p>
-                  <p>LinkedIn: <a href={profile.linkedin} target="_blank" rel="noreferrer">{profile.linkedin.replace('https://', '')}</a></p>
-                  <p>GitHub: <a href={profile.github} target="_blank" rel="noreferrer">{profile.github.replace('https://', '')}</a></p>
+                  <p>Email: <a href={`mailto:${profile.email}`} onClick={() => posthog.capture('profile_link_clicked', { platform: 'email', location: 'about_contact_text' })}>{profile.email}</a></p>
+                  <p>LinkedIn: <a href={profile.linkedin} target="_blank" rel="noreferrer" onClick={() => posthog.capture('profile_link_clicked', { platform: 'linkedin', location: 'about_contact_text' })}>{profile.linkedin.replace('https://', '')}</a></p>
+                  <p>GitHub: <a href={profile.github} target="_blank" rel="noreferrer" onClick={() => posthog.capture('profile_link_clicked', { platform: 'github', location: 'about_contact_text' })}>{profile.github.replace('https://', '')}</a></p>
                 </div>
                 <SocialLinks
                   links={socialLinks}
                   className={styles.socialLinks}
                   iconClassName={styles.socialLinkIcon}
                   label="Contact links"
+                  location="about_contact_icons"
                 />
               </article>
             </div>
