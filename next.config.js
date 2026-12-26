@@ -1,5 +1,4 @@
-// Proxy to the region in NEXT_PUBLIC_POSTHOG_HOST: us.i.posthog.com or eu.i.posthog.com
-const posthogRegion = process.env.NEXT_PUBLIC_POSTHOG_HOST?.includes('eu.') ? 'eu' : 'us'
+// The portfolio's PostHog project (842314) is hosted in the US.
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -19,15 +18,15 @@ const nextConfig = {
     return [
       {
         source: '/ingest/static/:path*',
-        destination: `https://${posthogRegion}-assets.i.posthog.com/static/:path*`,
+        destination: `https://us-assets.i.posthog.com/static/:path*`,
       },
       {
         source: '/ingest/array/:path*',
-        destination: `https://${posthogRegion}-assets.i.posthog.com/array/:path*`,
+        destination: `https://us-assets.i.posthog.com/array/:path*`,
       },
       {
         source: '/ingest/:path*',
-        destination: `https://${posthogRegion}.i.posthog.com/:path*`,
+        destination: `https://us.i.posthog.com/:path*`,
       },
     ]
   },

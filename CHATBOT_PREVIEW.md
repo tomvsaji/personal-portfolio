@@ -81,9 +81,8 @@ failure's cause.
 
 ## PostHog verification
 
-The portfolio and widget share the PostHog client. In Netlify Builds, use
-`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and the matching `NEXT_PUBLIC_POSTHOG_HOST`
-for both deploy contexts. The project token can be the same if preview and
+The portfolio and widget share the PostHog client. In Netlify Builds, set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` for both deploy contexts.
+The proxy uses the US ingestion host for project 842314. The project token can be the same if preview and
 production events should land in the same project. Use the page hostname to
 filter results by deploy context.
 

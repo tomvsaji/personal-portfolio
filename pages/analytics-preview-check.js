@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import posthog from 'posthog-js'
+import { initPostHog } from '../lib/init-posthog'
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim()
-const host = process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim().replace(/\/$/, '')
 const previewHost = 'deploy-preview-16--tomvsaji.netlify.app'
 const expectedHost = 'https://us.i.posthog.com'
 
@@ -40,19 +40,15 @@ export default function AnalyticsPreviewCheck() {
   const [running, setRunning] = useState(false)
 
   useEffect(() => {
-    let initialized = false
-    let optedOut = false
-    try {
-      initialized = Boolean(token && posthog.get_config('token') === token)
-      optedOut = initialized && posthog.has_opted_out_capturing()
-    } catch {
-      // An uninitialized SDK may not have a config object yet.
-    }
-    setChecks({ preview: window.location.hostname === previewHost, initialized, optedOut })
+    const preview = window.location.hostname === previewHost
+    if (!preview) return
+    const sdk = initPostHog()
+    const optedOut = sdk === 'Initialized' && posthog.has_opted_out_capturing()
+    setChecks({ preview, sdk, optedOut })
   }, [])
 
   async function run() {
-    if (!checks?.preview || !token || host !== expectedHost || running) return
+    if (!checks?.preview || !token || running) return
     setRunning(true)
     setResults(null)
     try {
@@ -68,19 +64,17 @@ export default function AnalyticsPreviewCheck() {
   }
 
   if (!checks?.preview) return null
-  const hostStatus = !host ? 'Missing in this build' : host === expectedHost
-    ? 'US ingestion host configured' : 'Unexpected value for the US project'
   return (
     <main style={{ maxWidth: '38rem', margin: '3rem auto', padding: '1rem' }}>
       <h1>Preview analytics check</h1>
       <dl>
         <dt>Project token</dt><dd>{token ? 'Present in this build' : 'Missing in this build'}</dd>
-        <dt>PostHog host</dt><dd>{hostStatus}</dd>
-        <dt>Browser SDK</dt><dd>{checks.initialized ? 'Initialized' : 'Did not initialize'}</dd>
+        <dt>PostHog host</dt><dd>US Cloud (project 842314)</dd>
+        <dt>Browser SDK</dt><dd>{checks.sdk}</dd>
         <dt>Browser analytics opt-out</dt><dd>{checks.optedOut ? 'On' : 'Off'}</dd>
       </dl>
       <p>The test sends two empty sample events. It does not send chat content or session cookies.</p>
-      <button type="button" disabled={!token || host !== expectedHost || running} onClick={run}>
+      <button type="button" disabled={!token || running} onClick={run}>
         {running ? 'Testing…' : 'Run delivery test'}
       </button>
       {results && (

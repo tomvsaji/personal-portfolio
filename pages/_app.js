@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { PostHogErrorBoundary } from 'posthog-js/react'
 import '@/styles/globals.css'
+import { initPostHog } from '../lib/init-posthog'
 import ChatWidget from '../components/chat-widget'
 
 export default function App({ Component, pageProps }) {
   const [theme, setTheme] = useState('dark')
+
+  useEffect(() => { initPostHog() }, [])
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem('theme')
